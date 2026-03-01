@@ -87,7 +87,7 @@ impl<T: Write> Collector for CsvOutput<T> {
 }
 
 #[inline(never)]
-pub fn read_csv(mut reader: impl BufRead, mut writer: Box<dyn Collector>) {
+pub fn read_csv(mut reader: impl BufRead, writer: &mut dyn Collector) {
     let mut header = String::new();
     loop {
         reader.read_line(&mut header).unwrap();

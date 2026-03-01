@@ -50,7 +50,7 @@ struct JsonFormat {
 }
 
 #[inline(never)]
-pub fn read_json(mut reader: impl BufRead, mut writer: Box<dyn Collector>) {
+pub fn read_json(mut reader: impl BufRead, writer: &mut dyn Collector) {
     let mut buf = String::new();
     loop {
         buf.clear();

@@ -116,7 +116,7 @@ impl Collector for Box<dyn Collector> {
     }
 }
 
-pub fn read_netlink<C: Collector>(args: &NetlinkArgs, mut writer: C) {
+pub fn read_netlink(args: &NetlinkArgs, writer: &mut impl Collector) {
     let s = Socket::new(NETLINK_SOCK_DIAG).unwrap();
 
     let mut buf = Vec::with_capacity(1 << 18);

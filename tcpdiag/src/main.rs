@@ -28,7 +28,7 @@ fn main() {
     let args = Args::parse();
 
     let stdout = BufWriter::new(std::io::stdout().lock());
-    let writer: Box<dyn Collector> = match args.output {
+    let mut writer: Box<dyn Collector> = match args.output {
         Format::Json => Box::new(JsonOutput::new(stdout)),
         Format::Binary => Box::new(BinaryOutput::new(stdout)),
         Format::Csv => Box::new(CsvOutput::new(stdout)),
@@ -40,14 +40,14 @@ fn main() {
         const A: u8 = 1u16.to_ne_bytes()[0];
         const B: u8 = 1u16.to_ne_bytes()[1];
         match *peek {
-            [_, _, A, B, ..] => read_binary(reader, writer),
+            [_, _, A, B, ..] => read_binary(reader, &mut writer),
             [_, _, B, A, ..] => unimplemented!("foreign endianness"),
-            [b'{', b'"', ..] => read_json(reader, writer),
-            [b'#' | b'a'..=b'z', ..] => read_csv(reader, writer),
+            [b'{', b'"', ..] => read_json(reader, &mut writer),
+            [b'#' | b'a'..=b'z', ..] => read_csv(reader, &mut writer),
             [] => (),
             _ => panic!("unrecognized format"),
         }
     } else {
-        read_netlink(&args.netlink, writer);
+        read_netlink(&args.netlink, &mut writer);
     }
 }

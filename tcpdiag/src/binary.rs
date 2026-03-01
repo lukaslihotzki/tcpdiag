@@ -55,7 +55,7 @@ impl<T: Write> Collector for BinaryOutput<T> {
 }
 
 #[inline(never)]
-pub fn read_binary(mut reader: impl Read, mut writer: Box<dyn Collector>) {
+pub fn read_binary(mut reader: impl Read, writer: &mut dyn Collector) {
     let mut buf = Vec::new();
     loop {
         let mut attr = nlattr::default();
