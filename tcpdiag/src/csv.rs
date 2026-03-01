@@ -1,6 +1,6 @@
 use std::{
     collections::HashMap,
-    io::{BufRead, BufReader, StdinLock, Write},
+    io::{BufRead, Write},
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
@@ -86,7 +86,8 @@ impl<T: Write> Collector for CsvOutput<T> {
     }
 }
 
-pub fn read_csv(mut reader: BufReader<StdinLock>, mut writer: Box<dyn Collector>) {
+#[inline(never)]
+pub fn read_csv(mut reader: impl BufRead, mut writer: Box<dyn Collector>) {
     let mut header = String::new();
     loop {
         reader.read_line(&mut header).unwrap();

@@ -1,5 +1,5 @@
 use std::{
-    io::{BufReader, Read, StdinLock, Write},
+    io::{Read, Write},
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 use zerocopy::IntoBytes;
@@ -54,7 +54,8 @@ impl<T: Write> Collector for BinaryOutput<T> {
     }
 }
 
-pub fn read_binary(mut reader: BufReader<StdinLock>, mut writer: Box<dyn Collector>) {
+#[inline(never)]
+pub fn read_binary(mut reader: impl Read, mut writer: Box<dyn Collector>) {
     let mut buf = Vec::new();
     loop {
         let mut attr = nlattr::default();
