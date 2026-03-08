@@ -5,14 +5,17 @@ pub mod csv;
 pub mod data;
 pub mod integer;
 pub mod json;
-pub mod timespec;
 
 use netlink_sys::{protocols::NETLINK_SOCK_DIAG, Socket, SocketAddr};
+use rustix::{
+    io::Errno,
+    thread::clock_nanosleep_absolute,
+    time::{clock_gettime, ClockId},
+};
 use std::{
     num::NonZeroU32,
     time::{Duration, Instant, SystemTime},
 };
-use timespec::Timespec;
 use zerocopy::IntoBytes;
 
 use data::*;
@@ -122,7 +125,7 @@ pub fn read_netlink(args: &NetlinkArgs, writer: &mut impl Collector) {
     let mut buf = Vec::with_capacity(1 << 18);
     let mut count = args.count.map(NonZeroU32::get).unwrap_or(0);
 
-    let mut period_start = Timespec::now();
+    let mut period_start = clock_gettime(ClockId::Monotonic);
     loop {
         let start = Instant::now();
         let time = SystemTime::now();
@@ -158,12 +161,17 @@ pub fn read_netlink(args: &NetlinkArgs, writer: &mut impl Collector) {
             }
         }
 
-        (if let Some(p) = args.period {
-            period_start += Duration::from_secs_f64(p);
-            period_start
-        } else {
+        let Some(period) = args.period else {
             break;
-        })
-        .sleep_until();
+        };
+        period_start += Duration::from_secs_f64(period).try_into().unwrap();
+
+        loop {
+            match clock_nanosleep_absolute(ClockId::Monotonic, &period_start) {
+                Ok(()) => break,
+                Err(Errno::INTR) => continue,
+                Err(err) => panic!("{err}"),
+            }
+        }
     }
 }
