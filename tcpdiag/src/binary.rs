@@ -1,5 +1,5 @@
 use std::{
-    io::{Read, Write},
+    io::{self, Read, Write},
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 use zerocopy::IntoBytes;
@@ -55,17 +55,17 @@ impl<T: Write> Collector for BinaryOutput<T> {
 }
 
 #[inline(never)]
-pub fn read_binary(mut reader: impl Read, writer: &mut dyn Collector) {
+pub fn read_binary(mut reader: impl Read, writer: &mut dyn Collector) -> io::Result<()> {
     let mut buf = Vec::new();
     loop {
         let mut attr = nlattr::default();
-        let s = reader.read(attr.as_mut_bytes()).unwrap();
+        let s = reader.read(attr.as_mut_bytes())?;
         if s == 0 {
-            break;
+            return Ok(());
         }
-        reader.read_exact(&mut attr.as_mut_bytes()[s..]).unwrap();
+        reader.read_exact(&mut attr.as_mut_bytes()[s..])?;
         buf.resize(usize::from(attr.nla_len) - std::mem::size_of_val(&attr), 0);
-        reader.read_exact(&mut buf[..]).unwrap();
+        reader.read_exact(&mut buf[..])?;
         match attr.nla_type {
             0 => writer.out(&buf[..]),
             1 => {

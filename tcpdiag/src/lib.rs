@@ -13,6 +13,7 @@ use rustix::{
     time::{clock_gettime, ClockId},
 };
 use std::{
+    io,
     num::NonZeroU32,
     time::{Duration, Instant, SystemTime},
 };
@@ -119,8 +120,8 @@ impl Collector for Box<dyn Collector> {
     }
 }
 
-pub fn read_netlink(args: &NetlinkArgs, writer: &mut impl Collector) {
-    let s = Socket::new(NETLINK_SOCK_DIAG).unwrap();
+pub fn read_netlink(args: &NetlinkArgs, writer: &mut impl Collector) -> io::Result<()> {
+    let s = Socket::new(NETLINK_SOCK_DIAG)?;
 
     let mut buf = Vec::with_capacity(1 << 18);
     let mut count = args.count.map(NonZeroU32::get).unwrap_or(0);
@@ -142,7 +143,7 @@ pub fn read_netlink(args: &NetlinkArgs, writer: &mut impl Collector) {
             send_request(&s, args, address_family);
             'a: loop {
                 buf.clear();
-                s.recv_from(&mut buf, 0).unwrap();
+                s.recv_from(&mut buf, 0)?;
                 for nlmsg in NlmsgIter::new(&buf[..]) {
                     if nlmsg.hdr.nlmsg_type == NLMSG_DONE || nlmsg.hdr.nlmsg_type == NLMSG_ERROR {
                         break 'a;
@@ -157,12 +158,12 @@ pub fn read_netlink(args: &NetlinkArgs, writer: &mut impl Collector) {
         if count != 0 {
             count -= 1;
             if count == 0 {
-                break;
+                break Ok(());
             }
         }
 
         let Some(period) = args.period else {
-            break;
+            break Ok(());
         };
         period_start += Duration::from_secs_f64(period).try_into().unwrap();
 

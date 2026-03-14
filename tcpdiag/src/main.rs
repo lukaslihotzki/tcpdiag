@@ -1,6 +1,6 @@
 use clap::Parser;
 
-use std::io::{BufRead, BufReader, BufWriter};
+use std::io::{self, BufRead, BufReader, BufWriter};
 use tcpdiag::binary::{read_binary, BinaryOutput};
 use tcpdiag::csv::{read_csv, CsvOutput};
 use tcpdiag::json::{read_json, JsonOutput};
@@ -24,7 +24,7 @@ struct Args {
     convert: bool,
 }
 
-fn main() {
+fn main() -> io::Result<()> {
     let args = Args::parse();
 
     let stdout = BufWriter::new(std::io::stdout().lock());
@@ -44,10 +44,10 @@ fn main() {
             [_, _, B, A, ..] => unimplemented!("foreign endianness"),
             [b'{', b'"', ..] => read_json(reader, &mut writer),
             [b'#' | b'a'..=b'z', ..] => read_csv(reader, &mut writer),
-            [] => (),
+            [] => Ok(()),
             _ => panic!("unrecognized format"),
         }
     } else {
-        read_netlink(&args.netlink, &mut writer);
+        read_netlink(&args.netlink, &mut writer)
     }
 }

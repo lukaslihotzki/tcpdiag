@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 use std::{
-    io::{BufRead, Write},
+    io::{self, BufRead, Write},
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
@@ -50,13 +50,13 @@ struct JsonFormat {
 }
 
 #[inline(never)]
-pub fn read_json(mut reader: impl BufRead, writer: &mut dyn Collector) {
+pub fn read_json(mut reader: impl BufRead, writer: &mut dyn Collector) -> io::Result<()> {
     let mut buf = String::new();
     loop {
         buf.clear();
-        reader.read_line(&mut buf).unwrap();
+        reader.read_line(&mut buf)?;
         if buf.is_empty() {
-            return;
+            return Ok(());
         }
         let Ok(json): Result<JsonFormat, _> = serde_json::from_str(&buf) else {
             continue;

@@ -1,6 +1,6 @@
 use std::{
     collections::HashMap,
-    io::{BufRead, Write},
+    io::{self, BufRead, ErrorKind, Write},
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
@@ -87,17 +87,17 @@ impl<T: Write> Collector for CsvOutput<T> {
 }
 
 #[inline(never)]
-pub fn read_csv(mut reader: impl BufRead, writer: &mut dyn Collector) {
+pub fn read_csv(mut reader: impl BufRead, writer: &mut dyn Collector) -> io::Result<()> {
     let mut header = String::new();
     loop {
-        reader.read_line(&mut header).unwrap();
+        reader.read_line(&mut header)?;
         if header.starts_with('#') {
             header = Default::default();
         } else {
             break;
         }
     }
-    let header = header.strip_suffix('\n').unwrap();
+    let header = header.strip_suffix('\n').ok_or(ErrorKind::UnexpectedEof)?;
     let mut reorder = None;
     if !header.starts_with(CSV_HEADER) {
         let header_map: HashMap<_, _> = header.split(" ").zip(0usize..).collect();
@@ -113,9 +113,9 @@ pub fn read_csv(mut reader: impl BufRead, writer: &mut dyn Collector) {
     loop {
         buf.clear();
         loop {
-            reader.read_line(&mut buf).unwrap();
+            reader.read_line(&mut buf)?;
             if buf.is_empty() {
-                return;
+                return Ok(());
             }
             if buf.starts_with('#') {
                 buf = Default::default();
@@ -123,7 +123,7 @@ pub fn read_csv(mut reader: impl BufRead, writer: &mut dyn Collector) {
                 break;
             }
         }
-        let buf = buf.strip_suffix("\n").unwrap();
+        let buf = buf.strip_suffix("\n").ok_or(ErrorKind::UnexpectedEof)?;
         let mut iter = buf.split(' ');
         let mut fields = Vec::new();
 
